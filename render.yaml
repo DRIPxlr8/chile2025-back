@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: scopper-back-vicente-e4
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --include=dev
+    startCommand: npm run db:migrate && npx sequelize-cli db:seed:all --seeders-path render-seeders && npm start
+    healthCheckPath: /api/disponible
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        value: https://chile2025-front.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CODIGO_ADMIN
+        generateValue: true
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: scopper-e4-vicente-db
+          property: connectionString
+databases:
+  - name: scopper-e4-vicente-db
+    plan: free
+    region: oregon
+    ipAllowList: []
