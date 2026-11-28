@@ -5,9 +5,18 @@ const { eventoPublico } = require('../utils/serializadores');
 
 // Guarda un evento asociado a un turno. Solo lo llaman los servicios del juego
 // (turnos, unidades, mejoras, partidas). No existe una ruta pública para crear eventos.
-// La crónica es pública, donde la descripción no debe incluir el oro, ni el inventario del rival, ni qué mejora se compró.
-async function registrar(partidaId, turno, descripcion, transaction) {
-    return CronicaEvento.create({ partida_id: partidaId, turno, descripcion }, { transaction });
+// La crónica visible para los participantes no debe revelar oro, inventario ni compras privadas.
+// El quinto argumento es opcional para no romper los servicios y registros anteriores.
+// El detalle privado nunca se devuelve desde listarHistorial ni listarRecientes.
+async function registrar(partidaId, turno, descripcion, transaction, datos = {}) {
+    return CronicaEvento.create({
+        partida_id: partidaId,
+        turno,
+        descripcion,
+        actor_id: datos.actorId ?? null,
+        tipo_accion: datos.tipoAccion ?? null,
+        detalle_privado: datos.detallePrivado ?? null,
+    }, { transaction });
 }
 
 // Historial completo, del evento más antiguo al más nuevo.

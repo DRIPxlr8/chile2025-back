@@ -5,8 +5,10 @@ const jugadores = require('../controllers/jugadores.controller');
 const casillas = require('../controllers/casillas.controller');
 const turnos = require('../controllers/turnos.controller');
 const cronica = require('../controllers/cronica.controller');
+const historial = require('../controllers/historial.controller');
 const unidades = require('../controllers/unidades.controller');
 const mejoras = require('../controllers/mejoras.controller');
+const estadisticas = require('../controllers/estadisticas.controller');
 const { autenticar } = require('../middlewares/autenticar');
 const { soloAdmin } = require('../middlewares/soloAdmin');
 const admin = require('../controllers/admin.controller');
@@ -15,6 +17,7 @@ const { soloParticipante, verDetallePartida } = require('../middlewares/soloPart
 const router = new Router({ prefix: '/api' });
 
 router.get('/disponible', (ctx) => { ctx.status = 200; ctx.body = { estado: 'ok' }; });
+router.get('/me/historial', autenticar, historial.consultar);
 router.post('/partidas', autenticar, partidas.crear); // 201
 router.get('/partidas', autenticar, partidas.listar); // ?estado=en_espera
 router.get('/partidas/:partida_id', autenticar, verDetallePartida, partidas.obtener);
@@ -49,6 +52,9 @@ router.get('/partidas/:partida_id/mejoras', autenticar, mejoras.listar); // ?jug
 router.post('/partidas/:partida_id/mejoras', autenticar, mejoras.comprar); // 201
 router.put('/partidas/:partida_id/unidades/:unidad_id/mejoras/:mejora_id', autenticar, mejoras.equipar);
 
+router.get('/estadisticas/globales', autenticar, estadisticas.globales);
+
 router.get('/admin/resumen', autenticar, soloAdmin, admin.resumen);
+router.get('/admin/partidas/:partida_id/acciones', autenticar, soloAdmin, cronica.listar);
 
 module.exports = router;

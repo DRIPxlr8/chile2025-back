@@ -182,3 +182,111 @@ test('partida finalizada: HTTP 422 sin cambiar el resultado', async () => {
     expect(partida.update).not.toHaveBeenCalled();
     expect(CronicaEvento.create).not.toHaveBeenCalled();
 });
+
+test('las partidas 7 y 8 mantienen turnos, oro y crónicas independientes', async () => {
+    function fila(datos) {
+        return {
+            ...datos,
+            update: jest.fn(async function (cambios) {
+                Object.assign(this, cambios);
+            }),
+        };
+    }
+
+    function sala(id, primero, segundo) {
+        return {
+            partida: fila({
+                partida_id: id,
+                estado: 'en_progreso',
+                turno_actual: 1,
+                jugador_en_turno: primero,
+                ganador_id: null,
+            }),
+            jugadores: [primero, segundo].map((jugador_id) => fila({ jugador_id, oro: 5 })),
+            casillas: [
+                { dueno_id: primero, es_mina_oro: false },
+                { dueno_id: segundo, es_mina_oro: true },
+                { dueno_id: segundo, es_mina_oro: false },
+            ],
+        };
+    }
+
+    const salas = {
+        7: sala(7, 10, 20),
+        8: sala(8, 30, 40),
+    };
+
+    Partida.findByPk.mockImplementation(async (id) => salas[id].partida);
+    PartidaJugador.findAll.mockImplementation(async ({ where }) => {
+        return salas[where.partida_id].jugadores;
+    });
+    Casilla.findAll.mockImplementation(async ({ where }) => {
+        const casillas = salas[where.partida_id].casillas;
+        if (where.dueno_id === undefined) return casillas;
+        return casillas.filter((casilla) => casilla.dueno_id === where.dueno_id);
+    });
+
+    function pasar(id, jugador) {
+        return request(app.callback())
+            .patch(`/api/partidas/${id}/turno`)
+            .set('Authorization', `Bearer ${token(jugador)}`)
+            .send({});
+    }
+
+    function estado(id) {
+        const { partida: juego, jugadores } = salas[id];
+        return [juego.turno_actual, juego.jugador_en_turno, ...jugadores.map((j) => j.oro)];
+    }
+
+    function idsCronica() {
+        return CronicaEvento.create.mock.calls.map(([evento]) => evento.partida_id);
+    }
+
+    // El jugador 10 pasa en la partida 7. La partida 8 conserva su estado inicial.
+    const enP = await pasar(7, 10);
+
+    expect(enP.status).toBe(200);
+    expect(enP.body).toMatchObject({
+        partida_id: 7,
+        estado: 'en_progreso',
+        turno_actual: 2,
+        jugador_en_turno: 20,
+        ganador_id: null,
+    });
+    expect(salas[7].partida.update).toHaveBeenCalledWith(
+        { turno_actual: 2, jugador_en_turno: 20 }, { transaction }
+    );
+    expect(salas[7].jugadores[1].update).toHaveBeenCalledWith({ oro: 9 }, { transaction });
+    expect(salas[8].partida.update).not.toHaveBeenCalled();
+    for (const jugador of salas[8].jugadores) {
+        expect(jugador.update).not.toHaveBeenCalled();
+    }
+    expect(estado(7)).toEqual([2, 20, 5, 9]);
+    expect(estado(8)).toEqual([1, 30, 5, 5]);
+    expect(idsCronica()).toEqual([7, 7]);
+    expect(avisarPartida).toHaveBeenNthCalledWith(1, expect.anything(), 7);
+
+    // El jugador 30 pasa en la partida 8. La partida 7 conserva su estado anterior.
+    const enQ = await pasar(8, 30);
+
+    expect(enQ.status).toBe(200);
+    expect(enQ.body).toMatchObject({
+        partida_id: 8,
+        estado: 'en_progreso',
+        turno_actual: 2,
+        jugador_en_turno: 40,
+        ganador_id: null,
+    });
+    expect(salas[8].partida.update).toHaveBeenCalledWith(
+        { turno_actual: 2, jugador_en_turno: 40 }, { transaction }
+    );
+    expect(salas[8].jugadores[1].update).toHaveBeenCalledWith({ oro: 9 }, { transaction });
+    expect(salas[7].partida.update).toHaveBeenCalledTimes(1);
+    expect(salas[7].jugadores[0].update).not.toHaveBeenCalled();
+    expect(salas[7].jugadores[1].update).toHaveBeenCalledTimes(1);
+    expect(estado(8)).toEqual([2, 40, 5, 9]);
+    expect(estado(7)).toEqual([2, 20, 5, 9]);
+    expect(idsCronica()).toEqual([7, 7, 8, 8]);
+    expect(avisarPartida).toHaveBeenNthCalledWith(2, expect.anything(), 8);
+    expect(avisarPartida).toHaveBeenCalledTimes(2);
+});

@@ -44,7 +44,8 @@ async function crear(jugadorId, nombrePartida) {
             partida_id: partida.partida_id, jugador_id: jugadorId, orden_turno: 1, oro: ORO_INICIAL,
         }, { transaction });
         await cronica.registrar(partida.partida_id, 1,
-            `${usuario.nombre_usuario} creó la partida "${nombrePartida}"`, transaction);
+            `${usuario.nombre_usuario} creó la partida "${nombrePartida}"`, transaction,
+            { actorId: jugadorId, tipoAccion: 'crear_partida' });
 
         return { partida_id: partida.partida_id, estado: partida.estado, creador_id: jugadorId };
     });
@@ -128,7 +129,7 @@ async function unirse(partidaId, jugadorId) {
         const creador = await buscarUsuario(primerJugadorId, transaction);
         await cronica.registrar(partidaId, 1,
             `${usuario.nombre_usuario} se unió y la partida comenzó. Turno de ${creador.nombre_usuario}`,
-            transaction);
+            transaction, { actorId: jugadorId, tipoAccion: 'unirse_partida' });
 
         return {
             partida_id: partidaId,

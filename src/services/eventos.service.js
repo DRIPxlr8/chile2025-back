@@ -1,4 +1,4 @@
-const { Casilla, Unidad, Mejora } = require('../models');
+const { Casilla, Unidad, Mejora, Usuario } = require('../models');
 const {
     PROBABILIDAD_EVENTO,
     ORO_BENDICION,
@@ -50,15 +50,27 @@ async function resolverEvento(partida, participantes, transaction, azar = Math.r
             totalCasillas += await aplicarIncursion(partida.partida_id, jugador.jugador_id, transaction, azar);
         }
         await cronica.registrar(partida.partida_id, partida.turno_actual,
-            `Evento fortuito: una incursión neutralizó ${totalCasillas} casillas`, transaction);
+            `Evento fortuito: una incursión neutralizó ${totalCasillas} casillas`,
+            transaction, { tipoAccion: 'evento_incursion' });
         return 'incursion';
     }
 
-    for (const jugador of participantes) {
-        await jugador.update({ oro: jugador.oro + ORO_BENDICION }, { transaction });
-    }
+    // Mantener el aviso compartido y registrar un ingreso privado para cada beneficiario.
     await cronica.registrar(partida.partida_id, partida.turno_actual,
-        'Evento fortuito: una bendición otorgó recursos a ambos jugadores', transaction);
+        'Evento fortuito: una bendición otorgó recursos a ambos jugadores',
+        transaction, { tipoAccion: 'evento_bendicion' });
+    for (const jugador of participantes) {
+        const oroRestante = jugador.oro + ORO_BENDICION;
+        await jugador.update({ oro: oroRestante }, { transaction });
+        const usuario = await Usuario.findByPk(jugador.jugador_id, { transaction });
+        await cronica.registrar(partida.partida_id, partida.turno_actual,
+            `${usuario.nombre_usuario} recibió recursos por la bendición`,
+            transaction, {
+                actorId: jugador.jugador_id,
+                tipoAccion: 'ingreso_bendicion',
+                detallePrivado: { monto_oro: ORO_BENDICION, oro_restante: oroRestante },
+            });
+    }
     return 'bendicion';
 }
 

@@ -1,4 +1,4 @@
-const { Usuario, PartidaJugador } = require('../models');
+const { sequelize, Usuario, PartidaJugador, AuditoriaBajaUsuario } = require('../models');
 const AppError = require('../utils/errores');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -28,8 +28,8 @@ function serializar(usuario) {
     };
 }
 
-async function buscarUsuario(usuarioId) {
-    const usuario = await Usuario.findByPk(usuarioId);
+async function buscarUsuario(usuarioId, opciones) {
+    const usuario = await Usuario.findByPk(usuarioId, opciones);
     if (!usuario) throw new AppError(404, 'usuario_no_encontrado', `No existe un usuario con id ${usuarioId}`);
     return usuario;
 }
@@ -122,15 +122,39 @@ async function actualizar(usuarioId, { nombre_usuario, correo, contrasena, avata
 }
 
 // no se elimina un usuario que participa (o creó) partidas: el creador también es participante
-async function eliminar(usuarioId) {
-    const usuario = await buscarUsuario(usuarioId);
-    const participaciones = await PartidaJugador.findAll({ where: { jugador_id: usuario.usuario_id } });
-    if (participaciones.length > 0) {
-        throw new AppError(409, 'usuario_tiene_partidas',
-            `El usuario ${usuarioId} tiene partidas asociadas y no puede eliminarse`, { cantidad_partidas: participaciones.length });
-    }
-    await usuario.destroy();
-    return { usuario_id: usuarioId, eliminado: true };
+async function eliminar(usuarioId, usuarioActual) {
+    return sequelize.transaction(async (transaction) => {
+        const usuario = await buscarUsuario(usuarioId, {
+            transaction,
+            lock: transaction.LOCK.UPDATE,
+        });
+        const cantidadPartidas = await PartidaJugador.count({
+            where: { jugador_id: usuario.usuario_id },
+            transaction,
+        });
+
+        if (cantidadPartidas > 0) {
+            throw new AppError(
+                409,
+                'usuario_tiene_partidas',
+                `El usuario ${usuarioId} tiene partidas asociadas y no puede eliminarse`,
+                { cantidad_partidas: cantidadPartidas },
+            );
+        }
+
+        await usuario.destroy({ transaction });
+
+        if (usuarioActual.rol === ROL_ADMIN) {
+            await AuditoriaBajaUsuario.create({
+                administrador_id: usuarioActual.usuario_id,
+                usuario_eliminado_id: usuarioId,
+                operacion: 'baja_usuario',
+                fecha: new Date(),
+            }, { transaction });
+        }
+
+        return { usuario_id: usuarioId, eliminado: true };
+    });
 }
 
 module.exports = { registrar, login, listar, obtener, actualizar, eliminar };

@@ -12,16 +12,31 @@ async function validarParticipante(partidaId, jugadorId, transaction) {
         lock: transaction?.LOCK?.UPDATE || (transaction ? 'UPDATE' : undefined),
     });
     if (!partida) {
-        throw new AppError(404, 'partida_no_encontrada', `No existe una partida con id ${partidaId}`);
+        throw new AppError(
+            404,
+            'partida_no_encontrada',
+            `No existe una partida con id ${partidaId}`
+        );
     }
-    const participantes = await PartidaJugador.findAll({ where: { partida_id: partidaId }, transaction });
+    const participantes = await PartidaJugador.findAll({
+        where: { partida_id: partidaId },
+        transaction,
+    });
     const jugador = participantes.find((p) => p.jugador_id === jugadorId);
     const rival = participantes.find((p) => p.jugador_id !== jugadorId);
     if (!jugador) {
-        throw new AppError(403, 'jugador_no_pertenece_a_partida', `El jugador ${jugadorId} no participa en la partida ${partidaId}`);
+        throw new AppError(
+            403,
+            'jugador_no_pertenece_a_partida',
+            `El jugador ${jugadorId} no participa en la partida ${partidaId}`
+        );
     }
     if (partida.estado !== ESTADOS_PARTIDA.EN_PROGRESO || !rival) {
-        throw new AppError(422, 'partida_no_en_progreso', `La partida ${partidaId} no está en progreso`);
+        throw new AppError(
+            422,
+            'partida_no_en_progreso',
+            `La partida ${partidaId} no está en progreso`
+        );
     }
     return { partida, jugador, rival };
 }
@@ -83,7 +98,8 @@ async function cambiarTurno(partida, rival, transaction) {
         where: { partida_id: partidaId, jugador_id: rival.jugador_id, tipo: 'mago' }, transaction,
     });
     const bonoMagos = eventos.calcularBonoMagos(magos.length);
-    await entrante.update({ oro: entrante.oro + ingreso + bonoMagos }, { transaction });
+    const oroRestante = entrante.oro + ingreso + bonoMagos;
+    await entrante.update({ oro: oroRestante }, { transaction });
     await partida.update({
         turno_actual: partida.turno_actual + 1,
         jugador_en_turno: rival.jugador_id,
@@ -91,7 +107,17 @@ async function cambiarTurno(partida, rival, transaction) {
     const usuario = await Usuario.findByPk(rival.jugador_id, { transaction });
     const textoMagos = bonoMagos > 0 ? ' y recibió un bono de magos' : '';
     await cronica.registrar(partidaId, partida.turno_actual,
-        `${usuario.nombre_usuario} comenzó su turno y recibió ingresos por territorio${textoMagos}`, transaction);
+        `${usuario.nombre_usuario} comenzó su turno y recibió ingresos por territorio${textoMagos}`,
+        transaction, {
+            actorId: rival.jugador_id,
+            tipoAccion: 'ingreso_oro',
+            detallePrivado: {
+                monto_oro: ingreso + bonoMagos,
+                ingreso_territorio: ingreso,
+                bono_magos: bonoMagos,
+                oro_restante: oroRestante,
+            },
+        });
 }
 
 function resumenTurno(partida) {
@@ -109,7 +135,8 @@ async function pasarTurno(partidaId, jugadorId) {
         const { partida, rival } = await validarJugada(partidaId, jugadorId, transaction);
         const usuario = await Usuario.findByPk(jugadorId, { transaction });
         await cronica.registrar(partidaId, partida.turno_actual,
-            `${usuario.nombre_usuario} pasó el turno`, transaction);
+            `${usuario.nombre_usuario} pasó el turno`, transaction,
+            { actorId: jugadorId, tipoAccion: 'pasar_turno' });
         await cambiarTurno(partida, rival, transaction);
         return resumenTurno(partida);
     });
@@ -125,7 +152,8 @@ async function rendirse(partidaId, jugadorId) {
         }, { transaction });
         const usuario = await Usuario.findByPk(jugadorId, { transaction });
         await cronica.registrar(partida.partida_id, partida.turno_actual,
-            `${usuario.nombre_usuario} se rindió`, transaction);
+            `${usuario.nombre_usuario} se rindió`, transaction,
+            { actorId: jugadorId, tipoAccion: 'rendicion' });
         return resumenTurno(partida);
     });
 }

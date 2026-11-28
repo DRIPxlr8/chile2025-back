@@ -16,6 +16,7 @@ module.exports = (sequelize, DataTypes) => {
       this.hasMany(models.Unidad, {foreignKey: 'jugador_id', as: 'unidades'}); //un usuario puede tener muchas unidades
       this.hasMany(models.Mejora, {foreignKey: 'jugador_id', as: 'mejoras'}); //un usuario puede tener muchas mejoras
       this.hasMany(models.Casilla, {foreignKey: 'dueno_id', as: 'casillas_propias'}); //un usuario puede tener muchas casillas
+      this.hasMany(models.CronicaEvento, { foreignKey: 'actor_id', as: 'eventos_realizados' });
     }
   }
   Usuario.init({

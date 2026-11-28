@@ -79,7 +79,7 @@ async function eliminar(ctx) {
     }
 
     ctx.status = 200;
-    ctx.body = await usuarios.eliminar(usuarioId);
+    ctx.body = await usuarios.eliminar(usuarioId, usuarioActual);
 }
 
 module.exports = { registrar, login, listar, obtener, actualizar, eliminar };

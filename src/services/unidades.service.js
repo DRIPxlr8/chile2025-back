@@ -201,7 +201,18 @@ async function reclutar(partidaId, jugadorId, tipoUnidad, coordenadas) {
         );
 
         const nombre = await nombreDe(jugadorId, transaction);
-        await cronica.registrar(partidaId, partida.turno_actual, `${nombre} reclutó un ${tipo.tipo}`, transaction);
+        await cronica.registrar(partidaId, partida.turno_actual, `${nombre} reclutó un ${tipo.tipo}`,
+            transaction, {
+                actorId: jugadorId,
+                tipoAccion: 'reclutar_unidad',
+                detallePrivado: {
+                    monto_oro: -COSTO_RECLUTAR,
+                    tipo_unidad: tipo.tipo,
+                    unidad_id: unidad.unidad_id,
+                    casilla: { x: casilla.x, y: casilla.y },
+                    oro_restante: jugador.oro - COSTO_RECLUTAR,
+                },
+            });
         await cambiarTurno(partida, rival, transaction);
 
         return {
@@ -265,8 +276,20 @@ async function mover(partidaId, jugadorId, unidadId, coordenadas) {
             } else if (destino.dueno_id !== null) {
                 descripcion = `${nombre} conquistó una casilla rival sin defensa`;
             }
+            const duenoAnterior = destino.dueno_id;
+            const tipoAccion = duenoAnterior === jugadorId ? 'mover_unidad' : 'conquistar_casilla';
             await ocuparCasilla(unidad, origen, destino, transaction);
-            await cronica.registrar(partidaId, partida.turno_actual, descripcion, transaction);
+            await cronica.registrar(partidaId, partida.turno_actual, descripcion,
+                transaction, {
+                    actorId: jugadorId,
+                    tipoAccion,
+                    detallePrivado: {
+                        unidad_id: unidadId,
+                        origen: { x: origen.x, y: origen.y },
+                        destino: { x: destino.x, y: destino.y },
+                        dueno_anterior_id: duenoAnterior,
+                    },
+                });
         } else {
             const defensor = await Unidad.findByPk(destino.unidad_id, { transaction });
             if (defensor.jugador_id === jugadorId) {
@@ -288,6 +311,18 @@ async function mover(partidaId, jugadorId, unidadId, coordenadas) {
                     partida.turno_actual,
                     `${nombre} derrotó a un ${defensor.tipo} de ${nombreRival} en combate`,
                     transaction,
+                    {
+                        actorId: jugadorId,
+                        tipoAccion: 'combate',
+                        detallePrivado: {
+                            unidad_id: unidadId,
+                            unidad_rival_id: defensor.unidad_id,
+                            origen: { x: origen.x, y: origen.y },
+                            destino: { x: destino.x, y: destino.y },
+                            resultado: 'victoria',
+                            unidad_perdida_id: defensor.unidad_id,
+                        },
+                    },
                 );
                 resultadoCombate = {
                     hubo_combate: true,
@@ -301,6 +336,18 @@ async function mover(partidaId, jugadorId, unidadId, coordenadas) {
                     partida.turno_actual,
                     `Un ${unidad.tipo} de ${nombre} atacó a ${nombreRival} y fue rechazado`,
                     transaction,
+                    {
+                        actorId: jugadorId,
+                        tipoAccion: 'combate',
+                        detallePrivado: {
+                            unidad_id: unidadId,
+                            unidad_rival_id: defensor.unidad_id,
+                            origen: { x: origen.x, y: origen.y },
+                            destino: { x: destino.x, y: destino.y },
+                            resultado: 'derrota',
+                            unidad_perdida_id: null,
+                        },
+                    },
                 );
                 resultadoCombate = {
                     hubo_combate: true,

@@ -6,6 +6,7 @@ module.exports = (sequelize, DataTypes) => {
   class CronicaEvento extends Model {
     static associate(models) {
       this.belongsTo(models.Partida, { foreignKey: 'partida_id', as: 'partida' }); //el evento pertenece a una partida
+      this.belongsTo(models.Usuario, { foreignKey: 'actor_id', as: 'actor' });
     }
   }
   CronicaEvento.init({
@@ -31,7 +32,11 @@ module.exports = (sequelize, DataTypes) => {
       validate: {
         notEmpty: { args: true, msg: 'La descripción es obligatoria' }
       }
-    }
+    },
+    // Campos opcionales: los eventos de E4 y los eventos automáticos pueden tener null.
+    actor_id: { type: DataTypes.INTEGER, allowNull: true },
+    tipo_accion: { type: DataTypes.STRING(50), allowNull: true },
+    detalle_privado: { type: DataTypes.JSONB, allowNull: true }
   }, {
     sequelize,
     modelName: 'CronicaEvento',

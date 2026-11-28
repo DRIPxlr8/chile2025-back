@@ -70,7 +70,8 @@ async function finalizarPartida(partida, resultado, transaction) {
         const ganador = await Usuario.findByPk(resultado.ganadorId, { transaction });
         descripcion = `${ganador.nombre_usuario} ganó la partida por ${resultado.motivo}`;
     }
-    await cronica.registrar(partida.partida_id, partida.turno_actual, descripcion, transaction);
+    await cronica.registrar(partida.partida_id, partida.turno_actual, descripcion,
+        transaction, { tipoAccion: 'resultado_partida' });
 }
 
 module.exports = { contarTerritorio, revisarVictoria, desempatarAlLimite, finalizarPartida };

@@ -92,7 +92,17 @@ async function comprar(partidaId, jugadorId, tipoMejora) {
 
         // La crónica es pública y no indica qué mejora se compró
         const usuario = await Usuario.findByPk(jugadorId, { transaction });
-        await cronica.registrar(partidaId, partida.turno_actual, `${usuario.nombre_usuario} compró una mejora`, transaction);
+        await cronica.registrar(partidaId, partida.turno_actual, `${usuario.nombre_usuario} compró una mejora`,
+            transaction, {
+                actorId: jugadorId,
+                tipoAccion: 'comprar_mejora',
+                detallePrivado: {
+                    monto_oro: -tipo.precio,
+                    tipo_mejora: tipo.tipo,
+                    mejora_id: mejora.mejora_id,
+                    oro_restante: oroRestante,
+                },
+            });
 
         return {
             partida_id: partida.partida_id,
@@ -143,6 +153,15 @@ async function equipar(partidaId, jugadorId, unidadId, mejoraId) {
             partida.turno_actual,
             `${usuario.nombre_usuario} equipó una mejora a un ${unidad.tipo}`,
             transaction,
+            {
+                actorId: jugadorId,
+                tipoAccion: 'equipar_mejora',
+                detallePrivado: {
+                    unidad_id: unidadId,
+                    mejora_id: mejoraId,
+                    tipo_mejora: mejora.tipo,
+                },
+            },
         );
         await cambiarTurno(partida, rival, transaction);
 
