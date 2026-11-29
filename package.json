@@ -13,7 +13,9 @@
     "db:migrate": "sequelize-cli db:migrate",
     "db:seed": "sequelize-cli db:seed:all",
     "db:reset": "sequelize-cli db:migrate:undo:all && sequelize-cli db:migrate && sequelize-cli db:seed:all",
-    "test": "jest"
+    "test": "jest",
+    "lint": "eslint src tests --max-warnings 0",
+    "test:postgres": "jest --runInBand --testMatch=\"**/tests/integracion/*.postgres.js\""
   },
   "keywords": [],
   "author": "Vicente San Juan, Maximiliano Santibáñez, Tomás Vergara",
@@ -41,6 +43,9 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-airbnb-base": "15.0.0",
+    "eslint-plugin-import": "2.32.0",
     "jest": "^30.5.2",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2"

@@ -1,4 +1,3 @@
-'use strict';
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -7,42 +6,42 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
       nombre_usuario: {
         allowNull: false,
         unique: true,
-        type: Sequelize.STRING(50)
+        type: Sequelize.STRING(50),
       },
       correo: {
         allowNull: false,
         unique: true,
-        type: Sequelize.STRING(200)
+        type: Sequelize.STRING(200),
       },
       contrasena: {
         allowNull: false,
-        type: Sequelize.STRING
+        type: Sequelize.STRING,
       },
       rol: {
         allowNull: false,
         defaultValue: 'Jugador',
-        type: Sequelize.STRING
+        type: Sequelize.STRING,
       },
       avatar: {
         allowNull: true,
-        type: Sequelize.STRING
+        type: Sequelize.STRING,
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
   },
   async down(queryInterface) {
     await queryInterface.dropTable('usuarios');
-  }
+  },
 };

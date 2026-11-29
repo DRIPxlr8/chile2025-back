@@ -55,6 +55,7 @@ router.put('/partidas/:partida_id/unidades/:unidad_id/mejoras/:mejora_id', auten
 router.get('/estadisticas/globales', autenticar, estadisticas.globales);
 
 router.get('/admin/resumen', autenticar, soloAdmin, admin.resumen);
+router.get('/admin/auditoria-bajas', autenticar, soloAdmin, admin.listarBajas);
 router.get('/admin/partidas/:partida_id/acciones', autenticar, soloAdmin, cronica.listar);
 
 module.exports = router;

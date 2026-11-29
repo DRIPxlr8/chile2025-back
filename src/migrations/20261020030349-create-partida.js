@@ -1,4 +1,3 @@
-'use strict';
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -7,54 +6,54 @@ module.exports = {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
       nombre_partida: {
         allowNull: false,
-        type: Sequelize.STRING(100)
+        type: Sequelize.STRING(100),
       },
       estado: {
         allowNull: false,
         defaultValue: 'en_espera',
-        type: Sequelize.STRING
+        type: Sequelize.STRING,
       },
       turno_actual: {
         allowNull: false,
         defaultValue: 1,
-        type: Sequelize.INTEGER
+        type: Sequelize.INTEGER,
       },
       creador_id: {
         allowNull: false,
         type: Sequelize.INTEGER,
         references: { model: 'usuarios', key: 'usuario_id' },
         onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT'
+        onDelete: 'RESTRICT',
       },
       jugador_en_turno: {
         allowNull: true,
         type: Sequelize.INTEGER,
         references: { model: 'usuarios', key: 'usuario_id' },
         onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT'
+        onDelete: 'RESTRICT',
       },
       ganador_id: {
         allowNull: true,
         type: Sequelize.INTEGER,
         references: { model: 'usuarios', key: 'usuario_id' },
         onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT'
+        onDelete: 'RESTRICT',
       },
       createdAt: {
         allowNull: false,
-        type: Sequelize.DATE
+        type: Sequelize.DATE,
       },
       updatedAt: {
         allowNull: false,
-        type: Sequelize.DATE
-      }
+        type: Sequelize.DATE,
+      },
     });
   },
   async down(queryInterface) {
     await queryInterface.dropTable('partidas');
-  }
+  },
 };

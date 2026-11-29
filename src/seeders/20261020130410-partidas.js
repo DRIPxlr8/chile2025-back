@@ -1,15 +1,13 @@
-'use strict';
-
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up (queryInterface) {
+  async up(queryInterface) {
     const ahora = new Date();
     const resultados = await queryInterface.sequelize.query(
       "SELECT usuario_id FROM usuarios WHERE nombre_usuario = 'Arkan'",
-      { type: queryInterface.sequelize.QueryTypes.SELECT } //de esta forma quitamos los metadatos para quedarnos solo con los resultados de la consulta
+      { type: queryInterface.sequelize.QueryTypes.SELECT },
     );
 
-    const arkan = resultados[0]; //obtenemos el primer resultado, que es el usuario Arkan 
+    const arkan = resultados[0]; // obtenemos el primer resultado, que es el usuario Arkan
 
     await queryInterface.bulkInsert('partidas', [
       {
@@ -20,12 +18,12 @@ module.exports = {
         jugador_en_turno: null,
         ganador_id: null,
         createdAt: ahora,
-        updatedAt: ahora
-      }
+        updatedAt: ahora,
+      },
     ]);
   },
 
-  async down (queryInterface) {
+  async down(queryInterface) {
     await queryInterface.bulkDelete('partidas', null, {});
-  }
+  },
 };

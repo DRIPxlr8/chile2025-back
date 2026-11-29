@@ -1,4 +1,5 @@
 const dotenv = require('dotenv');
+
 dotenv.config();
 
 const puerto = Number(process.env.DB_PORT || 5432);
@@ -6,8 +7,11 @@ const puerto = Number(process.env.DB_PORT || 5432);
 const renderDatabase = process.env.RENDER_DATABASE_URL;
 if (renderDatabase) {
   const url = new URL(renderDatabase);
-  if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
-      !/^dpg-[a-z0-9-]+$/.test(url.hostname) || url.search) {
+  if (
+    !['postgres:', 'postgresql:'].includes(url.protocol)
+    || !/^dpg-[a-z0-9-]+$/.test(url.hostname)
+    || url.search
+  ) {
     throw new Error('RENDER_DATABASE_URL debe ser la URL interna de Render');
   }
 }
@@ -27,7 +31,7 @@ module.exports = {
     database: process.env.DB_NAME,
     host: process.env.DB_HOST,
     port: puerto,
-    dialect: 'postgres'
+    dialect: 'postgres',
   },
   test: {
     username: process.env.DB_USER,
@@ -35,12 +39,12 @@ module.exports = {
     database: `${process.env.DB_NAME}_test`,
     host: process.env.DB_HOST,
     port: puerto,
-    dialect: 'postgres'
+    dialect: 'postgres',
   },
   production: renderDatabase ? {
     use_env_variable: 'RENDER_DATABASE_URL',
     dialect: 'postgres',
-    seederStorage: 'sequelize'
+    seederStorage: 'sequelize',
   } : {
     username: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
@@ -52,8 +56,8 @@ module.exports = {
       ssl: {
         require: true,
         rejectUnauthorized: true,
-        ca: certificadoCA
-      }
-    }
-  }
+        ca: certificadoCA,
+      },
+    },
+  },
 };
